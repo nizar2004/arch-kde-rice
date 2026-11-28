@@ -173,23 +173,22 @@ the plain WiFi while every other application keeps the tunnel.
   `/etc/sudoers.d/rice-brave-direct` and
   `~/.local/share/applications/brave-origin.desktop`
 
-## 🎨 Adaptive accent color (dark theme, always)
+## 🎨 Color scheme (dark, always)
+
+The theme is plain **`BreezeDark`** and it stays that way: window, view and
+background colors are never retinted, and the selection/accent color is the
+stock Breeze blue.
 
 The wallpaper engine is Plasma's own **`org.kde.slideshow`** plugin — exactly
 what the rice's `restore` script sets up (phase 4): every desktop runs the
-slideshow over `~/Pictures/Wallpaper/` with a 30-minute interval.
+slideshow over `~/Pictures/Wallpaper/` with a 30-minute interval, and bright
+wallpapers are excluded with the plugin's own `UncheckedSlides` list so the
+desktop never looks "light".
 
-`rice-wallpaper-rotate.timer` runs every 3 minutes and retints **only the
-selection/accent color** to the most vibrant hue of the wallpaper that is
-currently on screen. The scheme stays dark (`BreezeDark`) — window, view and
-background colors are never touched.
-
-- Run on demand: `rice-wallpaper-rotate`
-- Grayscale wallpapers keep the current accent (nothing to sample)
-- Bright wallpapers are excluded with the slideshow plugin's own
-  `UncheckedSlides` list, so the desktop never looks "light"
-- It also re-applies the slideshow settings if they ever drift
-- State: `~/.cache/rice/current-wallpaper`, `~/.cache/rice/current-accent`
+The earlier "accent follows the wallpaper" experiment (the
+`rice-wallpaper-rotate` accent retinter and its timer) was **cancelled on
+request** — that command and its units are gone from the rice; the slideshow
+keeps rotating on its own and the selection color stays with the theme.
 
 ### 🛡️ Dark theme guard
 
@@ -197,7 +196,7 @@ background colors are never touched.
 If a color scheme is ever applied by hand (or by a buggy script) using a
 scheme name that has no `.colors` file, Plasma loses every background key and
 silently falls back to the **light** defaults — the infamous "white mode".
-The guard detects that and restores the dark scheme (keeping your accent).
+The guard detects that and restores the dark scheme.
 
 - Run on demand: `rice-theme-guard`
 - Disable: `systemctl --user disable --now rice-theme-guard.timer`

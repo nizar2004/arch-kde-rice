@@ -66,15 +66,9 @@ with open(path, 'w') as f:
     dst.write(f)
 PY
 
-# Keep whatever accent the wallpaper rotator last chose, so the restore does
-# not reset the adaptive highlight. This also notifies the running apps.
-accent="$(cat "$HOME/.cache/rice/current-accent" 2>/dev/null)"
-if [ -n "$accent" ]; then
-    plasma-apply-colorscheme "$DARK_SCHEME" --accent-color "$accent" >/dev/null 2>&1 \
-        || plasma-apply-colorscheme "$DARK_SCHEME" >/dev/null 2>&1
-else
-    plasma-apply-colorscheme "$DARK_SCHEME" >/dev/null 2>&1
-fi
+# Re-apply the plain dark scheme (the accent retinter was removed; the stock
+# BreezeDark palette is the target). This also notifies the running apps.
+plasma-apply-colorscheme "$DARK_SCHEME" >/dev/null 2>&1
 
 qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
 echo "rice-theme-guard: dark theme restored ✓" >&2

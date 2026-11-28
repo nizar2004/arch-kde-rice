@@ -1,6 +1,0 @@
-[Unit]
-Description=arch-kde-rice: retint the accent colour to the current wallpaper
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/bin/rice-wallpaper-rotate
