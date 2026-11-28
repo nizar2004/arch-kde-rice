@@ -346,14 +346,38 @@ if [ "$DRY" -eq 0 ]; then
         /^\[Containments\]\[[0-9]+\]$/ { id=$0; sub(/^\[Containments\]\[/,"",id); sub(/\]$/,"",id) }
         /^plugin=org\.kde\.plasma\.folder|^plugin=org\.kde\.desktopcontainment/ { print id }
     ' "$HOME/.config/$APP" | sort -u)"
+    # Bright wallpapers are excluded with the slideshow plugin's own
+    # UncheckedSlides list, so the desktop never looks "light".
+    BRIGHT=""
+    if command -v python3 >/dev/null 2>&1 && python3 -c 'import PIL' 2>/dev/null; then
+        BRIGHT="$(python3 - "$WALL_DIR" <<'PY'
+import glob, os, sys
+from PIL import Image
+for f in sorted(glob.glob(os.path.join(sys.argv[1], '*'))):
+    if not f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
+        continue
+    try:
+        img = Image.open(f).convert('L').resize((80, 50))
+        h = img.histogram()
+        total = sum(h) or 1
+        if sum(i * c for i, c in enumerate(h)) / total > 120:
+            print(f)
+    except Exception:
+        pass
+PY
+)"
+    fi
     for id in $IDS; do
         kwriteconfig6 --file "$APP" --group Containments --group "$id" --key wallpaperplugin org.kde.slideshow
         kwriteconfig6 --file "$APP" --group Containments --group "$id" --group Wallpaper \
                       --group org.kde.slideshow --group General --key SlidePaths "$WALL_PATH"
         kwriteconfig6 --file "$APP" --group Containments --group "$id" --group Wallpaper \
                       --group org.kde.slideshow --group General --key SlideInterval 1800
+        [ -n "$BRIGHT" ] && kwriteconfig6 --file "$APP" --group Containments --group "$id" --group Wallpaper \
+                      --group org.kde.slideshow --group General --key UncheckedSlides "$BRIGHT"
     done
     ok "set org.kde.slideshow on containment(s): $(echo $IDS | tr '\n' ' ')"
+    [ -n "$BRIGHT" ] && ok "excluded $(echo "$BRIGHT" | wc -l) bright wallpaper(s) from the rotation"
 else
     printf '      %s(dry) kwriteconfig6: wallpaperplugin=org.kde.slideshow + SlidePaths=%s%s\n' "$D" "$WALL_PATH" "$R"
 fi

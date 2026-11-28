@@ -1,22 +1,34 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  rice-wallpaper-rotate — pick a random wallpaper, apply it, and retint the
-#  Plasma accent/selection color to match.
+#  rice-wallpaper-rotate — drive the KDE wallpaper SLIDESHOW and retint the
+#  Plasma accent/selection colour to match the wallpaper that is on screen.
 #
-#  Run by rice-wallpaper-rotate.timer (at login + every 30 min).
+#  Run by rice-wallpaper-rotate.timer (at login + every few minutes).
 #
-#  Four bugs this rewrite fixes (all found by live-testing on Plasma 6.8):
+#  The wallpaper engine is Plasma's own `org.kde.slideshow` plugin — exactly
+#  what the arch-kde-rice `restore` script sets up (phase 4):
 #
-#   1. SCHEME name must exist as a .colors file. A dangling name (e.g.
-#      "DarkNeutral") makes plasma-apply-colorscheme wipe every [Colors:*]
-#      background key -> Plasma falls back to LIGHT defaults -> "white mode".
-#      We now resolve the real scheme file and verify it exists.
-#   2. The accent is applied via plasma-apply-colorscheme --accent-color,
-#      which is the ONLY path that propagates live to running apps.
-#      Raw kwriteconfig6 writes do NOT reach running apps.
-#   3. The selection highlight is then made clearly visible by rewriting the
-#      [Colors:Selection] keys and notifying KWin + Plasma.
-#   4. Only DARK wallpapers are eligible, so the bright one can never show up.
+#      wallpaperplugin = org.kde.slideshow
+#      SlidePaths      = ~/Pictures/Wallpaper/
+#      SlideInterval   = 1800          (30 min)
+#
+#  This script does NOT pick the image itself — the slideshow does that, on
+#  its own timer. The script:
+#
+#    1. makes sure every desktop runs the slideshow plugin with the rice's
+#       paths/interval (self-healing: it re-applies them if they drift)
+#    2. keeps BRIGHT wallpapers out of the rotation via the plugin's native
+#       `UncheckedSlides` list, so the desktop never looks "light"
+#    3. reads the wallpaper that is currently on screen and retints ONLY the
+#       selection/accent colour to its most vibrant hue
+#
+#  Bugs this design avoids (all found by live-testing on Plasma 6.8):
+#
+#    · a colour scheme name with no .colors file (e.g. "DarkNeutral") makes
+#      plasma-apply-colorscheme wipe every [Colors:*] background key, and
+#      Plasma then falls back to its LIGHT defaults -> "white mode"
+#    · a raw kwriteconfig6 write does not reach running apps; only
+#      plasma-apply-colorscheme --accent-color propagates live
 # =============================================================================
 set -u
 
@@ -25,10 +37,9 @@ CUR_FILE="$STATE_DIR/current-wallpaper"
 ACCENT_FILE="$STATE_DIR/current-accent"
 APPLET_SRC="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
 WALLPAPER_DIR="$HOME/Pictures/Wallpaper"
+SLIDE_INTERVAL=1800
 
 # ── 1. resolve a REAL color scheme (never a dangling name) ───────────────────
-# Find the scheme whose file exists on disk. Prefer the one currently active
-# in kdeglobals, but only if it resolves; otherwise fall back to BreezeDark.
 active="$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null)"
 scheme=""
 for cand in "$active" BreezeDark BreezeClassic OxygenDark; do
@@ -43,18 +54,18 @@ if [ -z "$scheme" ]; then
     echo "rice-wallpaper-rotate: no usable color scheme file found — aborting" >&2
     exit 1
 fi
-# Guard: the scheme must be a DARK one (dark window/view background).
+# Guard: the scheme must be a DARK one (dark window background).
 scheme_bg="$(grep -A2 '^\[Colors:Window\]' "/usr/share/color-schemes/$scheme.colors" 2>/dev/null \
     | grep -m1 'BackgroundNormal' | cut -d= -f2 | tr -d ' ')"
 if [ -n "$scheme_bg" ]; then
-    lum=$(( ${scheme_bg%%,*} ))
-    if [ "$lum" -gt 80 ]; then
+    lum="${scheme_bg%%,*}"
+    if [ "$lum" -gt 80 ] 2>/dev/null; then
         echo "rice-wallpaper-rotate: '$scheme' is not a dark scheme — aborting" >&2
         exit 1
     fi
 fi
 
-# ── 2. wallpaper sources ─────────────────────────────────────────────────────
+# ── 2. wallpaper sources + the list of too-bright images ─────────────────────
 sources="$WALLPAPER_DIR"
 if [ -f "$APPLET_SRC" ]; then
     while IFS= read -r p; do
@@ -75,14 +86,16 @@ PY
 )
 fi
 
-# ── 3. enumerate images, keeping only DARK ones ──────────────────────────────
-mapfile -t images < <(printf '%s\n' "$sources" | while IFS= read -r d; do
+# Every image the slideshow may pick, plus the ones that are too bright.
+mapfile -t all_images < <(printf '%s\n' "$sources" | while IFS= read -r d; do
     [ -d "$d" ] && find "$d" -maxdepth 1 -type f \
         \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null
 done | sort -u)
-[ "${#images[@]}" -gt 0 ] || { echo "rice-wallpaper-rotate: no wallpapers found"; exit 0; }
+[ "${#all_images[@]}" -gt 0 ] || { echo "rice-wallpaper-rotate: no wallpapers found"; exit 0; }
 
-mapfile -t images < <(python3 - "${images[@]}" <<'PY'
+# The bright ones are excluded with the slideshow plugin's own
+# `UncheckedSlides` list (plain paths), so they can never be shown.
+mapfile -t bright < <(python3 - "${all_images[@]}" <<'PY'
 import sys
 from PIL import Image
 for f in sys.argv[1:]:
@@ -90,42 +103,95 @@ for f in sys.argv[1:]:
         img = Image.open(f).convert('L').resize((80, 50))
         h = img.histogram()
         total = sum(h) or 1
-        if sum(i * c for i, c in enumerate(h)) / total <= 120:
+        if sum(i * c for i, c in enumerate(h)) / total > 120:
             print(f)
     except Exception:
         pass
 PY
 )
-[ "${#images[@]}" -gt 0 ] || { echo "rice-wallpaper-rotate: no DARK wallpapers found"; exit 0; }
+[ "${#bright[@]}" -gt 0 ] && echo "rice-wallpaper-rotate: excluding ${#bright[@]} bright wallpaper(s)"
 
-# ── 4. pick a random one that differs from the current ───────────────────────
-cur="$(cat "$CUR_FILE" 2>/dev/null || true)"
-pool=()
-for img in "${images[@]}"; do
-    [ "$img" != "$cur" ] && pool+=("$img")
-done
-if [ "${#pool[@]}" -eq 0 ]; then
-    echo "rice-wallpaper-rotate: only one wallpaper available — nothing to rotate"
-    exit 0
+# ── 3. make sure every desktop runs the slideshow plugin ─────────────────────
+# (self-healing: if the plugin or its settings drifted, put them back)
+unchecked_js=""
+if [ "${#bright[@]}" -gt 0 ]; then
+    unchecked_js="$(python3 - "${bright[@]}" <<'PY'
+import json, sys
+print(json.dumps(sys.argv[1:]))
+PY
+)"
 fi
-pick="${pool[RANDOM % ${#pool[@]}]}"
 
-# ── 5. apply via plasmashell scripting (org.kde.image) ───────────────────────
 qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
-var p = 'file://' + $(printf '%s' "$pick" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))');
+var dir = '$WALLPAPER_DIR/';
+var unchecked = $unchecked_js;
 var ds = desktops();
 for (var i = 0; i < ds.length; i++) {
-    ds[i].wallpaperPlugin = 'org.kde.image';
-    ds[i].currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];
-    ds[i].writeConfig('Image', p);
+    if (ds[i].wallpaperPlugin !== 'org.kde.slideshow') {
+        ds[i].wallpaperPlugin = 'org.kde.slideshow';
+        ds[i].currentConfigGroup = ['Wallpaper', 'org.kde.slideshow', 'General'];
+        ds[i].writeConfig('SlidePaths', dir);
+        ds[i].writeConfig('SlideInterval', $SLIDE_INTERVAL);
+        ds[i].writeConfig('UncheckedSlides', unchecked);
+        if (ds[i].reloadConfig) { ds[i].reloadConfig(); }
+    }
 }
 " >/dev/null 2>&1
-mkdir -p "$STATE_DIR"
-printf '%s' "$pick" > "$CUR_FILE"
-echo "rice-wallpaper-rotate: wallpaper → $(basename "$pick")"
 
-# ── 6. extract the most vibrant color region → accent color ─────────────────
-accent="$(python3 - "$pick" <<'PY'
+# The exclusion list has to be written even when the plugin is already
+# correct (a fresh install, or the list drifting), so it is applied
+# separately and unconditionally.
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+var unchecked = $unchecked_js;
+var ds = desktops();
+for (var i = 0; i < ds.length; i++) {
+    ds[i].currentConfigGroup = ['Wallpaper', 'org.kde.slideshow', 'General'];
+    ds[i].writeConfig('UncheckedSlides', unchecked);
+}
+" >/dev/null 2>&1
+
+# ── 4. read the wallpaper that is currently on screen ────────────────────────
+# PlasmaShell.wallpaper(screen) reports the live image of the slideshow.
+current=""
+for screen in 0 1 2; do
+    # NOTE: the DBus property prints as "Image: file:///..." — the value is
+    # everything after the FIRST colon, with the leading space stripped.
+    img="$(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.wallpaper "$screen" 2>/dev/null \
+        | grep -m1 '^Image:' | sed 's/^Image:[[:space:]]*//')"
+    [ -n "$img" ] || continue
+    img="${img#file://}"
+    [ -f "$img" ] && { current="$img"; break; }
+done
+# Fallback: the slideshow stores its position in the applet config.
+if [ -z "$current" ] && [ -f "$APPLET_SRC" ]; then
+    current="$(python3 - "$APPLET_SRC" <<'PY'
+import configparser, sys
+c = configparser.ConfigParser(strict=False, delimiters=('=',))
+c.optionxform = str
+c.read(sys.argv[1])
+best = ''
+for s in c.sections():
+    if '[Wallpaper][org.kde.slideshow][General]' in s:
+        v = c.get(s, 'Image', fallback='').replace('file://', '')
+        if v:
+            best = v
+            break
+print(best)
+PY
+)"
+fi
+if [ -z "$current" ] || [ ! -f "$current" ]; then
+    echo "rice-wallpaper-rotate: could not read the current wallpaper — skipping"
+    exit 0
+fi
+
+if [ "$current" != "$(cat "$CUR_FILE" 2>/dev/null)" ]; then
+    printf '%s' "$current" > "$CUR_FILE"
+    echo "rice-wallpaper-rotate: wallpaper → $(basename "$current")"
+fi
+
+# ── 5. extract the most vibrant color region → accent color ─────────────────
+accent="$(python3 - "$current" <<'PY'
 import sys, colorsys
 from PIL import Image
 img = Image.open(sys.argv[1]).convert('RGB').resize((160, 100))
@@ -154,7 +220,7 @@ print(f'#{r2:02x}{g2:02x}{b2:02x}')
 PY
 )"
 
-# ── 7. apply the accent (keeps the dark scheme; only the highlight changes) ──
+# ── 6. apply the accent (keeps the dark scheme; only the highlight changes) ──
 if [ -n "$accent" ] && [ "$accent" != "$(cat "$ACCENT_FILE" 2>/dev/null)" ]; then
     # plasma-apply-colorscheme is the only path that propagates live to
     # running apps (KWin, Dolphin, Konsole, ...). A raw kwriteconfig6 write
@@ -187,11 +253,6 @@ print(','.join(str(int(h[i:i+2], 16)) for i in (0, 2, 4)))
 
     # Nudge the running apps to re-read the new colours.
     qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
-    qdbus6 org.kde.plasmashell /PlasmaShell \
-        org.kde.PlasmaShell.evaluateScript "
-var ds = desktops();
-for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = 'org.kde.image'; }
-" >/dev/null 2>&1
 
     printf '%s' "$accent" > "$ACCENT_FILE"
     echo "rice-wallpaper-rotate: accent → $accent (scheme: $scheme, dark ✓)"

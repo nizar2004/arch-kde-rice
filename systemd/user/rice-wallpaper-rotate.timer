@@ -1,9 +1,11 @@
 [Unit]
-Description=arch-kde-rice: rotate the wallpaper every 30 minutes
+Description=arch-kde-rice: follow the wallpaper slideshow with the accent colour
 
 [Timer]
-OnBootSec=3min
-OnUnitActiveSec=30min
+OnBootSec=2min
+# The slideshow swaps the wallpaper every 30 min on its own; poll often enough
+# to catch each swap quickly and retint the selection colour to match.
+OnUnitActiveSec=3min
 Persistent=true
 
 [Install]
