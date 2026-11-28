@@ -178,7 +178,7 @@ DialogHeight=630
 DialogWidth=810
 
 [Containments][2][Applets][7][General]
-disabledStatusNotifiers=Free Download Manager,xdg-desktop-portal-kde
+disabledStatusNotifiers=Free Download Manager,xdg-desktop-portal-kde,gpu-screen-recorder-ui
 extraItems=org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.cameraindicator,org.kde.plasma.battery,org.kde.plasma.manage-inputmethod,org.kde.plasma.devicenotifier,org.kde.plasma.brightness,org.kde.plasma.clipboard,org.kde.plasma.notifications,org.kde.kscreen,org.kde.plasma.vault,org.kde.plasma.weather,org.kde.plasma.printmanager,org.kde.kupapplet,org.kde.plasma.bluetooth,org.kde.plasma.keyboardindicator,org.kde.kdeconnect
 hiddenItems=org.kde.kdeconnect,org.kde.plasma.clipboard,Cachy-Update,5WC8P5rqmt,JX629GHynV,speedifyui,ZapZap,Easy Effects,D2CV3mNxd-,org.kde.plasma.notifications,L7SbV9Lr1Z,ROG Control Center
 iconSpacing=1
