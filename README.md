@@ -173,6 +173,37 @@ the plain WiFi while every other application keeps the tunnel.
   `/etc/sudoers.d/rice-brave-direct` and
   `~/.local/share/applications/brave-origin.desktop`
 
+### Optional first install: Speedify only for Brave Origin
+
+On the **first run of `install.sh` only**, the installer asks whether you want
+this split-VPN setup. Nothing is changed unless you answer **yes**, and the
+answer is remembered in
+`~/.local/state/ArchKDE-SystemRestore/speedify-split-first-run`.
+**The `restore` command never installs, removes or manages this feature.**
+
+When enabled:
+
+- **Brave Origin → Speedify** while Speedify is connected
+- **Every other application → ikuuu VPN** (the normal system route is untouched)
+- Speedify runs with `route default off`, so it cannot take over the system VPN
+- Brave's DNS also uses Speedify; Speedify's resolver is removed from the main
+  `/etc/resolv.conf` so other applications keep their normal DNS
+- If Speedify is disconnected, Brave falls back to the direct-WiFi behavior above
+- `rice-speedify-route.timer` follows Speedify connection changes automatically
+- Both the application-menu launcher and Plasma's pinned-icon copies are
+  patched, so closing and reopening Brave stays inside the correct namespace
+
+Verify with:
+
+```bash
+sudo ip netns exec rice-direct curl -4 -s https://api.ipify.org  # Brave/Speedify
+curl -4 -s https://api.ipify.org                                # everything else/ikuuu
+systemctl status rice-speedify-route.timer
+```
+
+To repair an existing opt-in installation without being prompted again, run
+`bin/rice-speedify-install` from the clone.
+
 ## 🎨 Color scheme (dark, always)
 
 The theme is plain **`BreezeDark`** and it stays that way: window, view and

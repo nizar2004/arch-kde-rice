@@ -1,0 +1,11 @@
+[Unit]
+Description=arch-kde-rice: Brave Origin through Speedify (direct WiFi fallback)
+After=NetworkManager.service speedify.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/rice-speedify-route
+
+[Install]
+WantedBy=multi-user.target

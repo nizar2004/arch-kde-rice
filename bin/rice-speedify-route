@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  rice-speedify-route — split Brave Origin away from the system VPN.
+#
+#  Brave Origin runs in the 'rice-direct' network namespace:
+#    Speedify CONNECTED    -> connectify0 (Speedify only for Brave)
+#    Speedify disconnected -> plain WiFi (direct-connection fallback)
+#
+#  Everything outside the namespace keeps its normal routes, so ikuuu remains
+#  the VPN for every other application. Installed ONLY by install.sh after the
+#  user accepts the first-run Speedify question; restore never manages this.
+# =============================================================================
+set -u
+
+NS="rice-direct"
+HOST_VETH="veth-rice-h"
+NS_VETH="veth-rice-d"
+SUBNET="192.168.77.0/30"
+HOST_IP="192.168.77.1"
+NS_IP="192.168.77.2"
+SPEEDIFY_DEV="connectify0"
+SPEEDIFY_TABLE="77"
+
+# Speedify must never replace ikuuu as the system-wide default route.
+if command -v speedify_cli >/dev/null 2>&1; then
+    SETTINGS="$(speedify_cli show settings 2>/dev/null || true)"
+    if printf '%s' "$SETTINGS" | grep -q '"enableDefaultRoute"[[:space:]]*:[[:space:]]*true'; then
+        speedify_cli route default off >/dev/null 2>&1 || true
+    fi
+fi
+
+# Speedify prepends its resolver globally on every connection. Only Brave's
+# namespace should use it; leave NetworkManager/ikuuu DNS for everyone else.
+if [ -r /etc/resolv.conf ] && grep -q '^# Speedify config begin$' /etc/resolv.conf; then
+    sed -i --follow-symlinks '/^# Speedify config begin$/,/^# Speedify config end$/d' /etc/resolv.conf || true
+fi
+
+# Physical WAN = the non-VPN interface owning the main-table default route.
+WAN="$(ip route show default | awk '$5 != "connectify0" && $5 != "iKuuuVPN" { print $5; exit }')"
+sysctl -w net.ipv4.ip_forward=1 >/dev/null
+
+# ── namespace + veth pair ────────────────────────────────────────────────────
+ip netns list | grep -q "^$NS" || ip netns add "$NS"
+ip -n "$NS" link set lo up
+if ! ip link show "$HOST_VETH" >/dev/null 2>&1; then
+    ip link add "$HOST_VETH" type veth peer name "$NS_VETH"
+    ip link set "$NS_VETH" netns "$NS"
+fi
+ip addr replace "$HOST_IP/30" dev "$HOST_VETH"
+ip -n "$NS" addr replace "$NS_IP/30" dev "$NS_VETH"
+ip link set "$HOST_VETH" up
+ip -n "$NS" link set "$NS_VETH" up
+ip -n "$NS" route replace default via "$HOST_IP" dev "$NS_VETH"
+
+# Replies to the namespace must use the main table before ikuuu's forwarding
+# rules see them. Outgoing traffic tries Speedify's table first, then falls
+# through to the direct-WiFi rule when Speedify has no route.
+ip rule del to "$SUBNET" lookup main priority 8498 2>/dev/null || true
+ip rule add to "$SUBNET" lookup main priority 8498
+ip rule del from "$SUBNET" lookup "$SPEEDIFY_TABLE" priority 8499 2>/dev/null || true
+ip rule add from "$SUBNET" lookup "$SPEEDIFY_TABLE" priority 8499
+ip rule del from "$SUBNET" lookup main priority 8500 2>/dev/null || true
+ip rule add from "$SUBNET" lookup main priority 8500
+
+if [ -n "$WAN" ]; then
+    iptables -t nat -C POSTROUTING -s "$SUBNET" -o "$WAN" -j MASQUERADE 2>/dev/null || \
+        iptables -t nat -A POSTROUTING -s "$SUBNET" -o "$WAN" -j MASQUERADE
+fi
+command -v nmcli >/dev/null 2>&1 && nmcli device set "$HOST_VETH" managed no 2>/dev/null || true
+
+mkdir -p "/etc/netns/$NS"
+STATE=""
+if command -v speedify_cli >/dev/null 2>&1; then
+    STATE="$(speedify_cli state 2>/dev/null || true)"
+fi
+
+if ip link show "$SPEEDIFY_DEV" >/dev/null 2>&1 \
+&& printf '%s' "$STATE" | grep -q '"state"[[:space:]]*:[[:space:]]*"CONNECTED"'; then
+    SPEEDIFY_ADDR="$(ip -4 -o addr show dev "$SPEEDIFY_DEV" scope global | awk '{print $4; exit}')"
+    SPEEDIFY_IP="${SPEEDIFY_ADDR%/*}"
+    SPEEDIFY_GW="$(speedify_cli show currentserver 2>/dev/null | python3 -c \
+        'import json,sys; d=json.load(sys.stdin); print((d.get("dnsIP") or [""])[0])' 2>/dev/null || true)"
+    [ -n "$SPEEDIFY_GW" ] || SPEEDIFY_GW="10.202.0.1"
+
+    if [ -n "$SPEEDIFY_ADDR" ]; then
+        SPEEDIFY_NET="$(python3 -c \
+            'import ipaddress,sys; print(ipaddress.ip_interface(sys.argv[1]).network)' \
+            "$SPEEDIFY_ADDR" 2>/dev/null || true)"
+        [ -n "$SPEEDIFY_NET" ] || SPEEDIFY_NET="10.202.0.0/24"
+        ip route replace table "$SPEEDIFY_TABLE" "$SPEEDIFY_NET" dev "$SPEEDIFY_DEV" scope link src "$SPEEDIFY_IP"
+        ip route replace table "$SPEEDIFY_TABLE" default via "$SPEEDIFY_GW" dev "$SPEEDIFY_DEV"
+        iptables -t nat -C POSTROUTING -s "$SUBNET" -o "$SPEEDIFY_DEV" -j MASQUERADE 2>/dev/null || \
+            iptables -t nat -A POSTROUTING -s "$SUBNET" -o "$SPEEDIFY_DEV" -j MASQUERADE
+
+        printf 'nameserver %s\n' "$SPEEDIFY_GW" > "/etc/netns/$NS/.resolv.conf.new"
+        if ! cmp -s "/etc/netns/$NS/.resolv.conf.new" "/etc/netns/$NS/resolv.conf" 2>/dev/null; then
+            cat "/etc/netns/$NS/.resolv.conf.new" > "/etc/netns/$NS/resolv.conf"
+        fi
+        rm -f "/etc/netns/$NS/.resolv.conf.new"
+        echo "Brave -> Speedify ($SPEEDIFY_DEV); everything else unchanged"
+        exit 0
+    fi
+fi
+
+# No Speedify tunnel: remove its routes so the namespace falls through to the
+# direct-WiFi rule, and give it the normal (non-Speedify) system resolvers.
+ip route flush table "$SPEEDIFY_TABLE" 2>/dev/null || true
+if [ -r /etc/resolv.conf ]; then
+    grep '^nameserver[[:space:]]' /etc/resolv.conf > "/etc/netns/$NS/.resolv.conf.new" || true
+fi
+[ -s "/etc/netns/$NS/.resolv.conf.new" ] || printf 'nameserver 223.5.5.5\n' > "/etc/netns/$NS/.resolv.conf.new"
+if ! cmp -s "/etc/netns/$NS/.resolv.conf.new" "/etc/netns/$NS/resolv.conf" 2>/dev/null; then
+    cat "/etc/netns/$NS/.resolv.conf.new" > "/etc/netns/$NS/resolv.conf"
+fi
+rm -f "/etc/netns/$NS/.resolv.conf.new"
+echo "Brave -> direct WiFi (Speedify disconnected); everything else unchanged"

@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  rice-speedify-install — opt-in Speedify split for Brave Origin.
+#
+#  Called by install.sh ONLY after the user answers yes to the first-run
+#  question. Never called by restore. Safe to re-run manually to repair the
+#  launcher or services. Must run as the desktop user (sudo is used internally).
+# =============================================================================
+set -euo pipefail
+
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+USER_NAME="$(id -un)"
+USER_HOME="$HOME"
+
+[ "$(id -u)" -ne 0 ] || { echo "run this as the desktop user, not root" >&2; exit 1; }
+command -v speedify_cli >/dev/null 2>&1 || { echo "Speedify is not installed" >&2; exit 1; }
+[ -f /usr/share/applications/brave-origin.desktop ] || { echo "Brave Origin is not installed" >&2; exit 1; }
+
+sudo -v
+sudo systemctl enable --now speedify.service
+speedify_cli route default off >/dev/null
+
+# The existing namespace launcher is shared with the direct-connection feature;
+# the new route service decides whether its traffic uses Speedify or WiFi.
+sudo ln -sf "$DOTFILES/bin/rice-brave-direct" /usr/local/bin/rice-brave-direct
+sudo ln -sf "$DOTFILES/bin/rice-netns-exec" /usr/local/bin/rice-netns-exec
+sudo mkdir -p /usr/local/sbin
+sudo ln -sf "$DOTFILES/bin/rice-speedify-route" /usr/local/sbin/rice-speedify-route
+sudo cp -a "$DOTFILES/systemd/system/rice-speedify-route.service" /etc/systemd/system/
+sudo cp -a "$DOTFILES/systemd/system/rice-speedify-route.timer" /etc/systemd/system/
+
+printf '%s ALL=(root) NOPASSWD: /usr/local/bin/rice-netns-exec\n' "$USER_NAME" \
+    | sudo tee /etc/sudoers.d/rice-brave-direct >/dev/null
+sudo chmod 0440 /etc/sudoers.d/rice-brave-direct
+sudo visudo -cf /etc/sudoers.d/rice-brave-direct >/dev/null
+
+# Application-menu launcher.
+mkdir -p "$USER_HOME/.local/share/applications"
+sed -E 's|^Exec=brave-origin|Exec=/usr/local/bin/rice-brave-direct|' \
+    /usr/share/applications/brave-origin.desktop \
+    > "$USER_HOME/.local/share/applications/brave-origin.desktop"
+
+# Plasma pinned icons keep their own desktop-file copies. Fix every one of
+# them too, otherwise closing and reopening Brave bypasses the namespace.
+for launcher in "$USER_HOME/.local/share/plasma_icons"/*brave*origin*.desktop; do
+    [ -f "$launcher" ] || continue
+    sed -i -E 's|^Exec=brave-origin|Exec=/usr/local/bin/rice-brave-direct|' "$launcher"
+done
+command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+
+sudo systemctl daemon-reload
+sudo systemctl enable rice-speedify-route.service
+sudo systemctl enable --now rice-speedify-route.timer
+sudo systemctl start rice-speedify-route.service
+
+printf '\nSpeedify split installed:\n'
+printf '  Brave Origin -> Speedify when connected, direct WiFi otherwise\n'
+printf '  Everything else -> unchanged system routing (ikuuu VPN)\n'
+printf '  Close and reopen Brave Origin so a running main-namespace instance exits.\n'

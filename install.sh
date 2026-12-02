@@ -12,6 +12,8 @@
 #      1. clones (or updates) the rice into ~/dotfiles
 #      2. links the global `backup` and `restore` commands into /usr/local/bin
 #      3. runs `restore` to rebuild the whole rice
+#      4. on the first run only, asks whether Brave Origin should use Speedify
+#         (the restore command never installs or manages that optional feature)
 #
 #  Options:
 #      --no-restore     only fetch the repo and install the commands
@@ -77,7 +79,7 @@ while [ $# -gt 0 ]; do
         --no-restore) RUN_RESTORE=0 ;;
         --dir)        DEST="${2:-}"; shift ;;
         --repo)       REPO_URL="${2:-}"; shift ;;
-        -h|--help)    sed -n '2,18p' "${BASH_SOURCE[0]}" 2>/dev/null | sed 's/^# \{0,1\}//' || true; exit 0 ;;
+        -h|--help)    sed -n '2,22p' "${BASH_SOURCE[0]}" 2>/dev/null | sed 's/^# \{0,1\}//' || true; exit 0 ;;
         *)            echo "install.sh: unknown option: $1" >&2; exit 2 ;;
     esac
     shift
@@ -86,8 +88,8 @@ done
 
 banner "arch-kde-rice · installer" "fetch → link commands → rebuild"
 
-# ── [1/3] fetch the repo ──────────────────────────────────────────────────────
-phase 1 3 "fetch the repository"
+# ── [1/4] fetch the repo ──────────────────────────────────────────────────────
+phase 1 4 "fetch the repository"
 SELF="${BASH_SOURCE[0]:-}"
 SELF_DIR=""
 if [ -n "$SELF" ] && [ -f "$SELF" ]; then SELF_DIR="$(cd "$(dirname "$SELF")" && pwd)"; fi
@@ -108,8 +110,8 @@ else
 fi
 [ -x "$DEST/bin/restore" ] || die "no bin/restore inside $DEST"
 
-# ── [2/3] global commands & options ──────────────────────────────────────────
-phase 2 3 "global commands & options"
+# ── [2/4] global commands & options ──────────────────────────────────────────
+phase 2 4 "global commands & options"
 step "asking for sudo once (to link /usr/local/bin)"
 sudo -v || die "sudo was not granted"
 
@@ -135,17 +137,52 @@ for c in "${CMDS[@]}"; do
     spin_run "/usr/local/bin/$c → $DEST/bin/$c" -- sudo ln -sf "$DEST/bin/$c" "/usr/local/bin/$c"
 done
 
-# ── [3/3] restore ─────────────────────────────────────────────────────────────
+# ── [3/4] restore ─────────────────────────────────────────────────────────────
 if [ "$RUN_RESTORE" -eq 1 ]; then
-    phase 3 3 "rebuild the rice"
+    phase 3 4 "rebuild the rice"
     printf '   %sThis installs packages, sets fish as your shell and restores the Plasma layout.%s\n' "$C_SUB" "$C_RESET"
     case "$(ask "   Continue? [Y/n] ")" in
         n|N|no|NO) warn "skipped restore — run 'restore' when you are ready" ;;
-        *)         exec "$DEST/bin/restore" ;;
+        *)         "$DEST/bin/restore" ;;
     esac
 else
-    phase 3 3 "rebuild the rice"
+    phase 3 4 "rebuild the rice"
     warn "skipped (--no-restore) — run 'restore' when you are ready"
+fi
+
+# ── [4/4] optional Speedify split — first run of install.sh only ───────────────
+# This is deliberately NOT part of bin/restore. The answer is remembered, so
+# re-running install.sh neither asks again nor changes the user's VPN setup.
+phase 4 4 "optional: Brave Origin through Speedify"
+SPEEDIFY_STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ArchKDE-SystemRestore"
+SPEEDIFY_ANSWER="$SPEEDIFY_STATE_DIR/speedify-split-first-run"
+if [ -f "$SPEEDIFY_ANSWER" ]; then
+    ok "Speedify split: first-install choice already recorded; leaving it unchanged"
+elif ! command -v speedify_cli >/dev/null 2>&1 \
+  || [ ! -f /usr/share/applications/brave-origin.desktop ]; then
+    warn "Speedify and/or Brave Origin is not installed — optional split skipped"
+else
+    printf '   %sRoute ONLY Brave Origin through Speedify when it is connected.\n' "$C_SUB"
+    printf '   Everything else stays on ikuuu; Brave falls back to direct WiFi when Speedify is off.%s\n' "$C_RESET"
+    reply=""
+    if read -r -p "   Install the Brave Origin + Speedify split? [y/N] " reply </dev/tty 2>/dev/null; then
+        case "$reply" in
+            y|Y|yes|YES)
+                step "installing the opt-in Speedify split"
+                "$DEST/bin/rice-speedify-install"
+                mkdir -p "$SPEEDIFY_STATE_DIR"
+                printf 'yes\n' > "$SPEEDIFY_ANSWER"
+                ok "Speedify split installed (Brave Origin must be reopened once)"
+                ;;
+            *)
+                mkdir -p "$SPEEDIFY_STATE_DIR"
+                printf 'no\n' > "$SPEEDIFY_ANSWER"
+                warn "Speedify split: no — your VPN routing was not changed"
+                ;;
+        esac
+    else
+        warn "Speedify split skipped (no interactive answer); nothing was changed"
+    fi
 fi
 
 done_box "Installer finished"
