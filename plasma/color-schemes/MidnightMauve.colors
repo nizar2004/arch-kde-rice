@@ -1,5 +1,5 @@
 # arch-kde-rice · Midnight Mauve
-# Catppuccin Mocha surfaces + mauve accent — matches the rice's TUI (#cba6f7)
+# Near-black cool surfaces + mauve accent — matches the rice's TUI (#cba6f7)
 # SPDX-License-Identifier: LGPL-2.0-or-later
 
 [ColorEffects:Disabled]
@@ -23,12 +23,12 @@ IntensityAmount=0
 IntensityEffect=0
 
 [Colors:Button]
-BackgroundAlternate=49,50,68
-BackgroundNormal=30,30,46
+BackgroundAlternate=30,30,44
+BackgroundNormal=19,19,28
 DecorationFocus=203,166,247
 DecorationHover=203,166,247
 ForegroundActive=148,226,213
-ForegroundInactive=147,153,178
+ForegroundInactive=127,132,156
 ForegroundLink=203,166,247
 ForegroundNegative=243,139,168
 ForegroundNeutral=250,179,135
@@ -37,12 +37,12 @@ ForegroundPositive=166,227,161
 ForegroundVisited=245,194,231
 
 [Colors:Complementary]
-BackgroundAlternate=49,50,68
-BackgroundNormal=24,24,37
+BackgroundAlternate=26,26,38
+BackgroundNormal=15,15,23
 DecorationFocus=203,166,247
 DecorationHover=203,166,247
 ForegroundActive=148,226,213
-ForegroundInactive=147,153,178
+ForegroundInactive=127,132,156
 ForegroundLink=203,166,247
 ForegroundNegative=243,139,168
 ForegroundNeutral=250,179,135
@@ -51,12 +51,12 @@ ForegroundPositive=166,227,161
 ForegroundVisited=245,194,231
 
 [Colors:Header]
-BackgroundAlternate=30,30,46
-BackgroundNormal=24,24,37
+BackgroundAlternate=19,19,28
+BackgroundNormal=15,15,23
 DecorationFocus=203,166,247
 DecorationHover=203,166,247
 ForegroundActive=148,226,213
-ForegroundInactive=147,153,178
+ForegroundInactive=127,132,156
 ForegroundLink=203,166,247
 ForegroundNegative=243,139,168
 ForegroundNeutral=250,179,135
@@ -65,12 +65,12 @@ ForegroundPositive=166,227,161
 ForegroundVisited=245,194,231
 
 [Colors:Header][Inactive]
-BackgroundAlternate=24,24,37
-BackgroundNormal=30,30,46
+BackgroundAlternate=15,15,23
+BackgroundNormal=19,19,28
 DecorationFocus=203,166,247
 DecorationHover=203,166,247
 ForegroundActive=148,226,213
-ForegroundInactive=147,153,178
+ForegroundInactive=127,132,156
 ForegroundLink=203,166,247
 ForegroundNegative=243,139,168
 ForegroundNeutral=250,179,135
@@ -83,22 +83,22 @@ BackgroundAlternate=180,190,254
 BackgroundNormal=203,166,247
 DecorationFocus=203,166,247
 DecorationHover=203,166,247
-ForegroundActive=30,30,46
+ForegroundActive=13,13,20
 ForegroundInactive=69,71,90
-ForegroundLink=30,30,46
+ForegroundLink=13,13,20
 ForegroundNegative=87,31,42
 ForegroundNeutral=100,71,27
-ForegroundNormal=30,30,46
+ForegroundNormal=13,13,20
 ForegroundPositive=42,76,50
 ForegroundVisited=69,31,58
 
 [Colors:Tooltip]
-BackgroundAlternate=30,30,46
-BackgroundNormal=17,17,27
+BackgroundAlternate=19,19,28
+BackgroundNormal=9,9,14
 DecorationFocus=203,166,247
 DecorationHover=203,166,247
 ForegroundActive=148,226,213
-ForegroundInactive=147,153,178
+ForegroundInactive=127,132,156
 ForegroundLink=203,166,247
 ForegroundNegative=243,139,168
 ForegroundNeutral=250,179,135
@@ -107,12 +107,12 @@ ForegroundPositive=166,227,161
 ForegroundVisited=245,194,231
 
 [Colors:View]
-BackgroundAlternate=49,50,68
-BackgroundNormal=24,24,37
+BackgroundAlternate=26,26,38
+BackgroundNormal=13,13,20
 DecorationFocus=203,166,247
 DecorationHover=203,166,247
 ForegroundActive=148,226,213
-ForegroundInactive=147,153,178
+ForegroundInactive=127,132,156
 ForegroundLink=203,166,247
 ForegroundNegative=243,139,168
 ForegroundNeutral=250,179,135
@@ -121,12 +121,12 @@ ForegroundPositive=166,227,161
 ForegroundVisited=245,194,231
 
 [Colors:Window]
-BackgroundAlternate=49,50,68
-BackgroundNormal=30,30,46
+BackgroundAlternate=30,30,44
+BackgroundNormal=19,19,28
 DecorationFocus=203,166,247
 DecorationHover=203,166,247
 ForegroundActive=148,226,213
-ForegroundInactive=147,153,178
+ForegroundInactive=127,132,156
 ForegroundLink=203,166,247
 ForegroundNegative=243,139,168
 ForegroundNeutral=250,179,135
@@ -143,9 +143,9 @@ shadeSortColumn=true
 contrast=4
 
 [WM]
-activeBackground=30,30,46
+activeBackground=19,19,28
 activeBlend=205,214,244
 activeForeground=205,214,244
-inactiveBackground=24,24,37
-inactiveBlend=147,153,178
-inactiveForeground=147,153,178
+inactiveBackground=13,13,20
+inactiveBlend=127,132,156
+inactiveForeground=127,132,156
