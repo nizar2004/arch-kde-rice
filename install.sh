@@ -141,7 +141,14 @@ done
 if [ "$RUN_RESTORE" -eq 1 ]; then
     phase 3 4 "rebuild the rice"
     printf '   %sThis installs packages, sets fish as your shell and restores the Plasma layout.%s\n' "$C_SUB" "$C_RESET"
-    case "$(ask "   Continue? [Y/n] ")" in
+    # read without command substitution: a die() inside $( ) only exits the
+    # subshell, so the failure would be swallowed and the empty answer would
+    # fall through to the default branch and run restore anyway
+    reply=""
+    if ! read -r -p "   Continue? [Y/n] " reply </dev/tty 2>/dev/null; then
+        die "this installer needs an interactive terminal"
+    fi
+    case "$reply" in
         n|N|no|NO) warn "skipped restore — run 'restore' when you are ready" ;;
         *)         "$DEST/bin/restore" ;;
     esac

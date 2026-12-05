@@ -165,7 +165,7 @@ set_os_install_date() {
     if [ "$DRY" -eq 0 ]; then
         mkdir -p "$HOME/.local/state/ArchKDE-SystemRestore"
         printf '%s\n' "$ts" > "$HOME/.local/state/ArchKDE-SystemRestore/os-install-date"
-        ok "~/.local/state/ArchKDE-SystemRestore/os-install-date = $ts ($date)"
+        ok "$HOME/.local/state/ArchKDE-SystemRestore/os-install-date = $ts ($date)"
     else
         dry "write os-install-date = $ts ($date)"
     fi
@@ -200,7 +200,7 @@ set_os_install_date
 # ── Phase 2: fonts & terminal configs ─────────────────────────────────────────
 phase 2 6 "fonts & terminal configuration"
 
-if [ -n "$(ls -A "$DOTFILES/fonts" 2>/dev/null | grep -v '^\.gitkeep$' || true)" ]; then
+if find "$DOTFILES/fonts" -maxdepth 1 -type f ! -name '.gitkeep' -print -quit 2>/dev/null | grep -q .; then
     step "deploying user fonts → ~/.local/share/fonts"
     run mkdir -p "$HOME/.local/share/fonts"
     run cp -a "$DOTFILES/fonts/." "$HOME/.local/share/fonts/"
@@ -323,6 +323,18 @@ if [ "$DRY" -eq 0 ]; then
 fi
 ok "theme SmallTaskIcons installed"
 
+step "colour scheme (Midnight Mauve)"
+if [ "$DRY" -eq 0 ]; then
+    if [ -d "$DOTFILES/plasma/color-schemes" ]; then
+        mkdir -p "$HOME/.local/share/color-schemes"
+        # merge (not replace) so schemes the user added outside the rice survive
+        cp -a "$DOTFILES/plasma/color-schemes/." "$HOME/.local/share/color-schemes/"
+    else
+        warn "no plasma/color-schemes folder in the repo"
+    fi
+fi
+ok "colour scheme installed"
+
 step "Plasma configuration files (layout, panels, shortcuts, theme)"
 for f in "$DOTFILES"/plasma/config/*; do
     [ -f "$f" ] || continue
@@ -388,11 +400,28 @@ if [ -n "$KW" ]; then
     # the icon size comes from the theme's margin hints (panel thickness is
     # untouched); selecting the theme is what applies 29 px.
     run "$KW" --file plasmarc --group Theme --key name SmallTaskIcons
-    # belt & braces: some builds also honour an explicit iconSize on icontasks
-    run "$KW" --file "$APP" \
-        --group Containments --group 2 --group Applets --group 33 \
-        --group Configuration --group General --key iconSize 29
-    ok "plasmarc Theme=SmallTaskIcons, icontasks iconSize=29"
+    # belt & braces: some builds also honour an explicit iconSize on icontasks.
+    # discover every icontasks applet — the containment/applet ids in the file
+    # are not stable across machines or Plasma restarts.
+    TASK_IDS="$(awk '
+        /^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/ {
+            aid=$0; sub(/.*\[Applets\]\[/,"",aid); sub(/\]$/,"",aid)
+            cid=$0; sub(/^\[Containments\]\[/,"",cid); sub(/\]\[Applets\].*$/,"",cid)
+        }
+        /^plugin=org\.kde\.plasma\.icontasks$/ { print cid "/" aid }
+    ' "$HOME/.config/$APP")"
+    N_TASKS=0
+    for pair in $TASK_IDS; do
+        run "$KW" --file "$APP" \
+            --group Containments --group "${pair%%/*}" --group Applets --group "${pair##*/}" \
+            --group Configuration --group General --key iconSize 29
+        N_TASKS=$((N_TASKS + 1))
+    done
+    if [ "$N_TASKS" -gt 0 ]; then
+        ok "plasmarc Theme=SmallTaskIcons, iconSize=29 on $N_TASKS icontasks applet(s)"
+    else
+        warn "no icontasks applet found — iconSize not set (theme still applied)"
+    fi
 else
     warn "kwriteconfig6 not found; theme name must be set manually"
 fi
@@ -429,9 +458,14 @@ if [ "$DRY" -eq 0 ] && qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; 
     PLUGS="$(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
         'print(JSON.stringify(desktops().map(function(d){return d.wallpaperPlugin})))' 2>/dev/null)"
     ok "desktop wallpaper plugins: $PLUGS"
-    STORED="$(kreadconfig6 --file "$APP" --group Containments --group 1 --group Wallpaper \
-        --group org.kde.slideshow --group General --key SlidePaths 2>/dev/null)"
-    ok "stored SlidePaths: $STORED"
+    # verify on the live objects — containment ids in the file can be renumbered
+    # by plasmashell, so a kreadconfig6 on a fixed id would read the wrong group
+    STORED="$(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+        'var out=[]; var ds=desktops(); for (var i=0;i<ds.length;i++){ ds[i].currentConfigGroup=["Wallpaper","org.kde.slideshow","General"]; out.push(ds[i].readConfig("SlidePaths","")); } print(JSON.stringify(out));' 2>/dev/null)"
+    case "$STORED" in
+        *"$WALL_PATH"*) ok "live SlidePaths: $STORED" ;;
+        *) warn "live SlidePaths not confirmed: '$STORED' — check the wallpaper plugin" ;;
+    esac
 else
     printf '      %s(dry) evaluateScript: desktops() → org.kde.slideshow%s\n' "$D" "$R"
 fi
@@ -538,16 +572,20 @@ else
         for d in rice-gsr-save.desktop rice-gsr-stop.desktop rice-gsr-start.desktop; do
             cp -a "$DOTFILES/applications/$d" "$HOME/.local/share/applications/$d"
         done
-        add_kde_shortcut() { # <desktop-name> <keys> <label>
+        # Plasma 6 service shortcuts are single-field (`_launch=Meta+R`); the
+        # old "key,none,label" form is a known-broken format that kglobalaccel
+        # silently refuses to load (kde bug 484063). There is no live-reload
+        # D-Bus call on Plasma 6 — kglobalaccel (inside kwin_wayland) reads
+        # these at login, so they become live after the next logout/login.
+        add_kde_shortcut() { # <desktop-name> <keys>
             grep -q "\[services\]\[$1\]" "$HOME/.config/kglobalshortcutsrc" 2>/dev/null && return 0
-            printf '[services][%s]\n_launch=%s,none,%s\n\n' "$1" "$2" "$3" >> "$HOME/.config/kglobalshortcutsrc"
+            printf '[services][%s]\n_launch=%s\n\n' "$1" "$2" >> "$HOME/.config/kglobalshortcutsrc"
         }
-        add_kde_shortcut rice-gsr-save.desktop  "Meta+R"  "Save instant replay"
-        add_kde_shortcut rice-gsr-stop.desktop  "Meta+F8" "Stop instant replay"
-        add_kde_shortcut rice-gsr-start.desktop "Meta+F10" "Start instant replay"
-        qdbus6 org.kde.kglobalaccel /kglobalaccel reconfigure 2>/dev/null || true
+        add_kde_shortcut rice-gsr-save.desktop  "Meta+R"
+        add_kde_shortcut rice-gsr-stop.desktop  "Meta+F8"
+        add_kde_shortcut rice-gsr-start.desktop "Meta+F10"
     fi
-    ok "replay shortcuts: Meta+R save · Meta+F8 stop · Meta+F10 start"
+    ok "replay shortcuts: Meta+R save · Meta+F8 stop · Meta+F10 start (live at next login)"
 
     step "installing the commands on every paired device"
     "$DOTFILES/bin/kdeconnect-sync" || warn "kdeconnect-sync had a hiccup — run it again later"
@@ -579,13 +617,21 @@ else
     systemctl --user enable --now rice-theme-guard.timer 2>/dev/null || true
     ok "wallpaper slideshow (30 min) - dark theme guarded"
 
-    # Never leave the session on a light scheme: make sure the active scheme
-    # name points at a real .colors file.
+    # The rice ships its own dark scheme (plasma/color-schemes/MidnightMauve).
+    # Deploying kdeglobals alone does not restyle a running session, so apply
+    # it live when the active scheme differs. A dangling scheme name (no
+    # .colors file anywhere) makes Plasma fall back to a LIGHT theme — rescue
+    # that case back to Midnight Mauve.
     cur_scheme="$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null)"
-    if [ -n "$cur_scheme" ] && [ ! -f "/usr/share/color-schemes/$cur_scheme.colors" ] \
-    && [ ! -f "$HOME/.local/share/color-schemes/$cur_scheme.colors" ]; then
-        warn "colour scheme '$cur_scheme' has no .colors file - switching to BreezeDark"
-        kwriteconfig6 --file kdeglobals --group General --key ColorScheme BreezeDark
+    if [ "$cur_scheme" = "MidnightMauve" ] \
+       && [ -f "$HOME/.local/share/color-schemes/MidnightMauve.colors" ]; then
+        ok "colour scheme: Midnight Mauve"
+    elif command -v plasma-apply-colorscheme >/dev/null 2>&1 \
+      && plasma-apply-colorscheme MidnightMauve >/dev/null 2>&1; then
+        ok "colour scheme applied live: Midnight Mauve (was '${cur_scheme:-unset}')"
+    else
+        kwriteconfig6 --file kdeglobals --group General --key ColorScheme MidnightMauve
+        warn "plasma-apply-colorscheme not available — MidnightMauve set for the next login"
     fi
 fi
 

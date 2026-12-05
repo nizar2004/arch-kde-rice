@@ -134,8 +134,7 @@ ForegroundVisited=155,89,182
 
 [General]
 BrowserApplication=google-chrome.desktop
-ColorScheme=DarkNeutral
-ColorSchemeHash=aaf397b5835f9fcc557c815da9f08e6753cd5290
+ColorScheme=MidnightMauve
 TerminalApplication=ghostty
 TerminalService=com.mitchellh.ghostty.desktop
 XftAntialias=true

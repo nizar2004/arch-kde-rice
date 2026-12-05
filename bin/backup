@@ -39,7 +39,6 @@ done
 # ── repo sanity ───────────────────────────────────────────────────────────────
 [ -d "$DOTFILES/.git" ] || die "no dotfiles git repo at $DOTFILES (set \$DOTFILES_DIR or clone it)"
 cd "$DOTFILES"
-STAMP="$(date +%Y%m%d-%H%M%S)"
 
 banner "arch-kde-rice · backup" "snapshot → commit → push"
 kv "host"     "$(uname -n)"
@@ -53,6 +52,7 @@ kv "branch"   "$BRANCH"
 mirror() {
     local src="$1" rel="$2"
     if [ ! -e "$src" ]; then warn "skipped (missing): $src"; return 0; fi
+    if [ "$DRY" -eq 1 ]; then dry "$rel (mirror)"; return 0; fi
     mkdir -p "$(dirname "$DOTFILES/$rel")"
     if [ -d "$src" ]; then
         mkdir -p "$DOTFILES/$rel"
@@ -67,6 +67,10 @@ mirror() {
 }
 copyfile() { # only copy when the source exists; drop the repo copy when it doesn't
     local src="$1" rel="$2"
+    if [ "$DRY" -eq 1 ]; then
+        [ -e "$src" ] && dry "$rel (copy)" || dry "remove $rel (gone from the system)"
+        return 0
+    fi
     if [ -e "$src" ]; then
         mkdir -p "$(dirname "$DOTFILES/$rel")"
         spin_run "$rel" -- cp -a "$src" "$DOTFILES/$rel"
@@ -109,8 +113,12 @@ for f in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc plasmarc kwinrc \
 done
 mirror "$HOME/.config/kdedefaults" plasma/config/kdedefaults
 # remember whose home the absolute paths belong to (restore rewrites them)
-printf '%s\n' "$USER" > plasma/.origin-user
-info "origin user recorded: $USER"
+if [ "$DRY" -eq 1 ]; then
+    dry "record origin user: $USER"
+else
+    printf '%s\n' "$USER" > plasma/.origin-user
+    info "origin user recorded: $USER"
+fi
 
 # ── [4/5] Plasma widgets & data ───────────────────────────────────────────────
 phase 4 5 "Plasma widgets & data"
@@ -119,17 +127,23 @@ for p in com.cyberbessa.verticalclock com.nizar.dashboard; do
 done
 mirror "$HOME/.local/share/plasma_icons" plasma/data/plasma_icons
 mirror "$HOME/.local/share/plasma/desktoptheme/SmallTaskIcons" plasma/desktoptheme/SmallTaskIcons
+# colour schemes — without this, a custom scheme (e.g. Midnight Mauve) is only
+# referenced by kdeglobals and vanishes if the file is ever lost
+if find "$HOME/.local/share/color-schemes" -maxdepth 1 -type f -name '*.colors' \
+     -print -quit 2>/dev/null | grep -q .; then
+    mirror "$HOME/.local/share/color-schemes" plasma/color-schemes
+else
+    info "no user color schemes in ~/.local/share/color-schemes"
+fi
 
 # ── [5/5] publish ─────────────────────────────────────────────────────────────
 phase 5 5 "publish"
 [ -z "$MSG" ] && MSG="backup: $(date '+%Y-%m-%d %H:%M:%S') on $(uname -n)"
 
-CHANGED=0
 git add -A
 if git diff --cached --quiet; then
     info "nothing changed since the last backup"
 else
-    CHANGED=1
     if [ "$DRY" -eq 1 ]; then
         dry "commit: $MSG"
     else

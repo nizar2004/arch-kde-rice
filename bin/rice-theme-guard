@@ -11,8 +11,11 @@
 # =============================================================================
 set -u
 
-DARK_SCHEME="BreezeDark"
-SCHEME_FILE="/usr/share/color-schemes/$DARK_SCHEME.colors"
+DARK_SCHEME="MidnightMauve"
+# the rice ships MidnightMauve into ~/.local/share/color-schemes (restore,
+# phase 4); fall back to the system scheme dirs
+SCHEME_FILE="$HOME/.local/share/color-schemes/$DARK_SCHEME.colors"
+[ -f "$SCHEME_FILE" ] || SCHEME_FILE="/usr/share/color-schemes/$DARK_SCHEME.colors"
 [ -f "$SCHEME_FILE" ] || exit 0
 
 view_bg="$(kreadconfig6 --file kdeglobals --group "Colors:View" --key BackgroundNormal 2>/dev/null)"
@@ -46,11 +49,11 @@ kwriteconfig6 --file kdeglobals --group General --key ColorScheme "$DARK_SCHEME"
 # leave the backgrounds missing (and the apps would keep the light colours
 # they cached).
 python3 - "$SCHEME_FILE" <<'PY'
-import configparser, sys
+import configparser, os, sys
 src = configparser.ConfigParser(strict=False, delimiters=('=',))
 src.optionxform = str
 src.read(sys.argv[1])
-path = '/home/nizar/.config/kdeglobals'
+path = os.path.expanduser('~/.config/kdeglobals')
 dst = configparser.ConfigParser(strict=False, delimiters=('=',))
 dst.optionxform = str
 dst.read(path)
@@ -66,8 +69,8 @@ with open(path, 'w') as f:
     dst.write(f)
 PY
 
-# Re-apply the plain dark scheme (the accent retinter was removed; the stock
-# BreezeDark palette is the target). This also notifies the running apps.
+# Re-apply the plain dark scheme (the accent retinter was removed; the rice's
+# Midnight Mauve palette is the target). This also notifies the running apps.
 plasma-apply-colorscheme "$DARK_SCHEME" >/dev/null 2>&1
 
 qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1

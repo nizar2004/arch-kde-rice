@@ -206,9 +206,11 @@ To repair an existing opt-in installation without being prompted again, run
 
 ## 🎨 Color scheme (dark, always)
 
-The theme is plain **`BreezeDark`** and it stays that way: window, view and
-background colors are never retinted, and the selection/accent color is the
-stock Breeze blue.
+The rice ships its own scheme: **`Midnight Mauve`** (`plasma/color-schemes/MidnightMauve.colors`)
+— Catppuccin Mocha surfaces (deep `#1e1e2e` / `#181825`) with a **mauve `#cba6f7`
+accent** that matches the installer's Catppuccin TUI. `restore` deploys it to
+`~/.local/share/color-schemes/` and applies it live (phase 4 + 6b), and
+`backup` snapshots the `color-schemes` folder so it can never be lost again.
 
 The wallpaper engine is Plasma's own **`org.kde.slideshow`** plugin — exactly
 what the rice's `restore` script sets up (phase 4): every desktop runs the
@@ -227,7 +229,7 @@ keeps rotating on its own and the selection color stays with the theme.
 If a color scheme is ever applied by hand (or by a buggy script) using a
 scheme name that has no `.colors` file, Plasma loses every background key and
 silently falls back to the **light** defaults — the infamous "white mode".
-The guard detects that and restores the dark scheme.
+The guard detects that and restores Midnight Mauve.
 
 - Run on demand: `rice-theme-guard`
 - Disable: `systemctl --user disable --now rice-theme-guard.timer`
