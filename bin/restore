@@ -58,13 +58,17 @@ fi
 
 # ── your choice: KDE Connect + phone remote commands? ─────────────────────────
 # install.sh asks this too and passes the answer in RICE_KDECONNECT; when you
-# run `restore` directly the question is asked here. Default: yes.
+# run `restore` directly the question is asked here. Default: yes. RICE_YES=1
+# or an unattended prompt (25 s timeout) accepts the default, so a restore
+# never stalls waiting for Enter.
 if [ -z "${RICE_KDECONNECT:-}" ]; then
-    reply=""
-    if read -r -p "   Install KDE Connect + phone remote commands? [Y/n] " reply </dev/tty 2>/dev/null; then
-        case "$reply" in n|N|no|NO) RICE_KDECONNECT=0 ;; *) RICE_KDECONNECT=1 ;; esac
-    else
-        RICE_KDECONNECT=1
+    RICE_KDECONNECT=1
+    if [ "${RICE_YES:-0}" != 1 ]; then
+        printf '   %sInstall KDE Connect + phone remote commands?%s %s[default: y — auto in 25s]%s ' "$C_SUB" "$C_RESET" "$C_DIM" "$C_RESET"
+        if read -r -t 25 reply </dev/tty 2>/dev/null; then
+            case "$reply" in n|N|no|NO) RICE_KDECONNECT=0 ;; esac
+        fi
+        printf '\n'
     fi
 fi
 export RICE_KDECONNECT
