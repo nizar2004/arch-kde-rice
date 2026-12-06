@@ -622,17 +622,30 @@ else
     ok "wallpaper slideshow (30 min) - dark theme guarded"
 
     # The rice ships its own dark scheme (plasma/color-schemes/MidnightMauve).
-    # Deploying kdeglobals alone does not restyle a running session, so apply
-    # it live when the active scheme differs. A dangling scheme name (no
-    # .colors file anywhere) makes Plasma fall back to a LIGHT theme — rescue
-    # that case back to Midnight Mauve.
+    # Deploying kdeglobals alone does not restyle a running session, so the
+    # scheme is applied live whenever it is not active — INCLUDING the case
+    # where the name already says MidnightMauve but the deployed kdeglobals
+    # carries stale [Colors:*] values (verify an actual colour, not the name).
+    SCHEME_FILE="$HOME/.local/share/color-schemes/MidnightMauve.colors"
     cur_scheme="$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null)"
-    if [ "$cur_scheme" = "MidnightMauve" ] \
-       && [ -f "$HOME/.local/share/color-schemes/MidnightMauve.colors" ]; then
+    cur_bg="$(kreadconfig6 --file kdeglobals --group Colors:View --key BackgroundNormal 2>/dev/null)"
+    want_bg="$(awk -F= '/^\[Colors:View\]/{f=1;next} f&&/^BackgroundNormal=/{print $2;exit}' "$SCHEME_FILE" 2>/dev/null)"
+
+    if [ "$cur_scheme" = "MidnightMauve" ] && [ "$cur_bg" = "$want_bg" ] \
+       && [ -f "$SCHEME_FILE" ]; then
         ok "colour scheme: Midnight Mauve"
-    elif command -v plasma-apply-colorscheme >/dev/null 2>&1 \
-      && plasma-apply-colorscheme MidnightMauve >/dev/null 2>&1; then
-        ok "colour scheme applied live: Midnight Mauve (was '${cur_scheme:-unset}')"
+    elif command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+        # applying the SAME name does not refresh running apps — toggle
+        # through another scheme to force the change notification
+        if [ "$cur_scheme" = "MidnightMauve" ]; then
+            plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
+        fi
+        if plasma-apply-colorscheme MidnightMauve >/dev/null 2>&1; then
+            ok "colour scheme applied live: Midnight Mauve (was '${cur_scheme:-unset}', view bg ${cur_bg:-unset})"
+        else
+            kwriteconfig6 --file kdeglobals --group General --key ColorScheme MidnightMauve
+            warn "plasma-apply-colorscheme failed — MidnightMauve set for the next login"
+        fi
     else
         kwriteconfig6 --file kdeglobals --group General --key ColorScheme MidnightMauve
         warn "plasma-apply-colorscheme not available — MidnightMauve set for the next login"
