@@ -1,6 +1,7 @@
 [Desktops]
 Id_1=bc120711-8236-4eaf-8caf-d9825290897e
-Number=1
+Id_2=c6803e20-9bbc-4277-9e0c-592c593ec00b
+Number=2
 Rows=1
 
 [Tiling][bc120711-8236-4eaf-8caf-d9825290897e][]
@@ -28,6 +29,10 @@ padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
 [Tiling][bc120711-8236-4eaf-8caf-d9825290897e][dc977ee1-6f83-4cee-b0e9-a9880ef27608]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Tiling][c6803e20-9bbc-4277-9e0c-592c593ec00b][25ba4b97-6963-4cd8-ae89-5aded6fa1141]
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 

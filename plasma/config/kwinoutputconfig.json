@@ -50,7 +50,7 @@
                 "sdrGamutWideness": 0,
                 "sharpness": 0,
                 "transform": "Normal",
-                "uuid": "b2b76063-91fc-4e23-a64b-a5df16113bde",
+                "uuid": "25ba4b97-6963-4cd8-ae89-5aded6fa1141",
                 "vrrPolicy": "Never",
                 "wideColorGamut": false
             },
@@ -97,54 +97,13 @@
                 },
                 "overscan": 0,
                 "rgbRange": "Automatic",
-                "scale": 1.5,
+                "scale": 1.45,
                 "sdrBrightness": 200,
                 "sdrGamutWideness": 0,
                 "sharpness": 0,
                 "transform": "Normal",
-                "uuid": "6d369b43-d128-4a26-9476-e84e42de8e31",
+                "uuid": "c69ab099-cea1-496e-be15-8ea62bb95cf4",
                 "vrrPolicy": "Never",
-                "wideColorGamut": false
-            },
-            {
-                "abmLevel": 0,
-                "allowDdcCi": true,
-                "allowSdrSoftwareBrightness": true,
-                "autoBrightnessCurve": [
-                    [
-                        0,
-                        1
-                    ]
-                ],
-                "autoRotation": "InTabletMode",
-                "automaticBrightness": false,
-                "brightness": 1,
-                "colorPowerTradeoff": "PreferEfficiency",
-                "colorProfileSource": "sRGB",
-                "connectorName": "Virtual-virtual-xdp-kde-com.dec05eba.gpu_screen_recorder",
-                "detectedDdcCi": false,
-                "edrPolicy": "always",
-                "hdrColorProfileSource": "EDID",
-                "hdrIccProfilePath": "",
-                "highDynamicRange": false,
-                "iccProfilePath": "",
-                "mode": {
-                    "basic": {
-                        "height": 1080,
-                        "refreshRate": 60000,
-                        "width": 1920
-                    },
-                    "flags": 1
-                },
-                "overscan": 0,
-                "rgbRange": "Automatic",
-                "scale": 1,
-                "sdrBrightness": 200,
-                "sdrGamutWideness": 0,
-                "sharpness": 0,
-                "transform": "Normal",
-                "uuid": "ea9d441d-5362-4dd3-916e-6e4e35378faa",
-                "vrrPolicy": "Automatic",
                 "wideColorGamut": false
             }
         ],
@@ -184,25 +143,10 @@
                         "enabled": true,
                         "outputIndex": 1,
                         "position": {
-                            "x": 0,
+                            "x": 1707,
                             "y": 0
                         },
                         "priority": 1,
-                        "replicationSource": ""
-                    }
-                ]
-            },
-            {
-                "lidClosed": false,
-                "outputs": [
-                    {
-                        "enabled": true,
-                        "outputIndex": 1,
-                        "position": {
-                            "x": 0,
-                            "y": 0
-                        },
-                        "priority": 0,
                         "replicationSource": ""
                     }
                 ]
@@ -218,51 +162,6 @@
                             "y": 0
                         },
                         "priority": 1,
-                        "replicationSource": ""
-                    },
-                    {
-                        "enabled": false,
-                        "outputIndex": 1,
-                        "position": {
-                            "x": 0,
-                            "y": 0
-                        },
-                        "priority": 1,
-                        "replicationSource": ""
-                    }
-                ]
-            },
-            {
-                "lidClosed": false,
-                "outputs": [
-                    {
-                        "enabled": true,
-                        "outputIndex": 0,
-                        "position": {
-                            "x": 0,
-                            "y": 0
-                        },
-                        "priority": 1,
-                        "replicationSource": ""
-                    },
-                    {
-                        "enabled": false,
-                        "outputIndex": 1,
-                        "position": {
-                            "x": 0,
-                            "y": 0
-                        },
-                        "priority": 1,
-                        "replicationSource": ""
-                    },
-                    {
-                        "enabled": true,
-                        "outputIndex": 2,
-                        "position": {
-                            "x": 1707,
-                            "y": 0
-                        },
-                        "priority": 2,
                         "replicationSource": ""
                     }
                 ]

@@ -15,6 +15,10 @@ Image=file:///usr/share/wallpapers/Elarun/
 SlideInterval=480
 SlidePaths=/usr/share/wallpapers/
 
+[PlasmaTransientsConfig]
+popupHeight=375
+popupWidth=525
+
 [PlasmaViews][Panel 2]
 floating=1
 panelLengthMode=0
