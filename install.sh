@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  arch-kde-rice · installer / bootstrap
+#  Arch-KDE-Setup · installer / bootstrap
 #
 #  Fresh machine:
-#      curl -fsSL https://raw.githubusercontent.com/nizar2004/arch-kde-rice/main/install.sh | bash
+#      curl -fsSL https://raw.githubusercontent.com/nizar2004/Arch-KDE-Setup/main/install.sh | bash
 #
 #  From a clone:
 #      ./install.sh
@@ -25,7 +25,7 @@
 # =============================================================================
 set -euo pipefail
 
-REPO_URL="${RICE_REPO:-https://github.com/nizar2004/arch-kde-rice.git}"
+REPO_URL="${RICE_REPO:-https://github.com/nizar2004/Arch-KDE-Setup.git}"
 DEST="${RICE_DIR:-$HOME/dotfiles}"
 RUN_RESTORE=1
 RICE_YES=0
@@ -112,7 +112,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$DEST" ] || die "empty --dir"
 
-banner "arch-kde-rice · installer" "fetch → link commands → rebuild"
+banner "Arch-KDE-Setup · installer" "fetch → link commands → rebuild"
 
 # ── [1/4] fetch the repo ──────────────────────────────────────────────────────
 phase 1 4 "fetch the repository"

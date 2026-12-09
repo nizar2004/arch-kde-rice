@@ -1,5 +1,5 @@
 [Unit]
-Description=arch-kde-rice: check every 5 min that Plasma is still dark
+Description=Arch-KDE-Setup: check every 5 min that Plasma is still dark
 
 [Timer]
 OnBootSec=2min

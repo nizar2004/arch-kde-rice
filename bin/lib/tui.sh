@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  tui.sh — shared terminal UI for the arch-kde-rice tools
+#  tui.sh — shared terminal UI for the Arch-KDE-Setup tools
 #
 #  Catppuccin Mocha TrueColor palette, Unicode box-drawing banners, step badges
 #  and a spinner. Uses Charmbracelet `gum` when it is installed and falls back

@@ -1,5 +1,5 @@
 [Unit]
-Description=arch-kde-rice: keep Brave Origin's Speedify route synchronized
+Description=Arch-KDE-Setup: keep Brave Origin's Speedify route synchronized
 
 [Timer]
 OnBootSec=10s

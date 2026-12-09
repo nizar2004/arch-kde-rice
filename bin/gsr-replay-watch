@@ -23,7 +23,7 @@ ARGS_FILE="$HOME/.cache/rice/gsr-replay-args"
 TOKEN_DIR="$HOME/.local/state/rice"   # persistent — cache cleaners must not wipe these
 
 log() { printf '%s gsr-replay-watch: %s\n' "$(date '+%b %d %H:%M:%S')" "$*"; }
-notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a "arch-kde-rice" "$@" >/dev/null 2>&1 || true; }
+notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Arch-KDE-Setup" "$@" >/dev/null 2>&1 || true; }
 
 # ── active display (first 'enabled' output from kscreen-doctor) ──────────────
 get_active() {

@@ -1,5 +1,5 @@
 [Unit]
-Description=arch-kde-rice: Brave Origin through Speedify (direct WiFi fallback)
+Description=Arch-KDE-Setup: Brave Origin through Speedify (direct WiFi fallback)
 After=NetworkManager.service speedify.service network-online.target
 Wants=network-online.target
 

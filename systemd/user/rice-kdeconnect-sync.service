@@ -1,5 +1,5 @@
 [Unit]
-Description=arch-kde-rice: install remote commands on paired KDE Connect devices
+Description=Arch-KDE-Setup: install remote commands on paired KDE Connect devices
 
 [Service]
 Type=oneshot

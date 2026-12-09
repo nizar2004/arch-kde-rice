@@ -1,5 +1,5 @@
 [Unit]
-Description=arch-kde-rice: direct-network namespace (VPN bypass for Brave Origin)
+Description=Arch-KDE-Setup: direct-network namespace (VPN bypass for Brave Origin)
 After=NetworkManager.service network-online.target
 Wants=network-online.target
 

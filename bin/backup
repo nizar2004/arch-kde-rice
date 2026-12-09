@@ -40,7 +40,7 @@ done
 [ -d "$DOTFILES/.git" ] || die "no dotfiles git repo at $DOTFILES (set \$DOTFILES_DIR or clone it)"
 cd "$DOTFILES"
 
-banner "arch-kde-rice · backup" "snapshot → commit → push"
+banner "Arch-KDE-Setup · backup" "snapshot → commit → push"
 kv "host"     "$(uname -n)"
 kv "user"     "$USER"
 kv "repo"     "$DOTFILES"

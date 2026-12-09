@@ -35,7 +35,7 @@ done
 # shorthand colors used by the "(dry)" printf lines (tui.sh only defines C_*)
 D="$C_DIM" R="$C_RESET"
 
-banner "arch-kde-rice · restore" "rebuild the rice on a fresh Arch + KDE install"
+banner "Arch-KDE-Setup · restore" "rebuild the rice on a fresh Arch + KDE install"
 
 # ── Phase 0: sanity + sudo ────────────────────────────────────────────────────
 phase "preflight · sanity & privileges"

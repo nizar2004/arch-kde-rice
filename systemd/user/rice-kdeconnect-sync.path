@@ -1,5 +1,5 @@
 [Unit]
-Description=arch-kde-rice: watch ~/.config/kdeconnect for newly paired devices
+Description=Arch-KDE-Setup: watch ~/.config/kdeconnect for newly paired devices
 
 [Path]
 PathModified=%h/.config/kdeconnect

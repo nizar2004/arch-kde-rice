@@ -12,7 +12,7 @@ set -u
 ENABLED_FILE="$HOME/.config/rice/gsr-replay-disabled"
 MATCH='^gpu-screen-recorder .*-r '
 
-notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a "arch-kde-rice" "$@" >/dev/null 2>&1 || true; }
+notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Arch-KDE-Setup" "$@" >/dev/null 2>&1 || true; }
 
 case "${1:-}" in
     save)

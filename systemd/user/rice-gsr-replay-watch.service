@@ -1,5 +1,5 @@
 [Unit]
-Description=arch-kde-rice: keep GPU Screen Recorder replay on the active display
+Description=Arch-KDE-Setup: keep GPU Screen Recorder replay on the active display
 PartOf=graphical-session.target
 After=graphical-session.target
 

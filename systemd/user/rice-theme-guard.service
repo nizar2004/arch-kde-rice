@@ -1,5 +1,5 @@
 [Unit]
-Description=arch-kde-rice: make sure Plasma stays dark
+Description=Arch-KDE-Setup: make sure Plasma stays dark
 After=graphical-session.target
 
 [Service]

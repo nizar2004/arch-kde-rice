@@ -17,7 +17,7 @@
 On a fresh **Arch + KDE Plasma** install:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/nizar2004/arch-kde-rice/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/nizar2004/Arch-KDE-Setup/main/install.sh | bash
 ```
 
 That clones the rice into `~/dotfiles`, links the global `backup` / `restore` commands into
@@ -26,7 +26,7 @@ That clones the rice into `~/dotfiles`, links the global `backup` / `restore` co
 Only want the repo + commands, without rebuilding anything?
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/nizar2004/arch-kde-rice/main/install.sh | bash -s -- --no-restore
+curl -fsSL https://raw.githubusercontent.com/nizar2004/Arch-KDE-Setup/main/install.sh | bash -s -- --no-restore
 ```
 
 Other flags: `--dir <path>` (where to clone, default `~/dotfiles`), `--repo <url>`.
@@ -237,7 +237,7 @@ The guard detects that and restores Midnight Mauve.
 ## 📦 Manual install
 
 ```bash
-git clone https://github.com/nizar2004/arch-kde-rice.git ~/dotfiles
+git clone https://github.com/nizar2004/Arch-KDE-Setup.git ~/dotfiles
 sudo ln -sf ~/dotfiles/bin/backup          /usr/local/bin/backup
 sudo ln -sf ~/dotfiles/bin/restore         /usr/local/bin/restore
 sudo ln -sf ~/dotfiles/bin/kdeconnect-sync /usr/local/bin/kdeconnect-sync
