@@ -554,27 +554,58 @@ Item {
         var q = search.toLowerCase();
         var toks = q.split(/\s+/).filter(function(t) { return t !== ""; });
         if (toks.length === 0) { q = ""; }   // whitespace-only = empty search
+
+        // relevance scoring for search mode: the closer the match to what
+        // was typed, the higher the rank — name hits beat description hits,
+        // starts-with beats contains; ties fall back to alphabetical order
+        function matchScore(app, tokens) {
+            var name = app.name.toLowerCase();
+            var desc = (app.description || "").toLowerCase();
+            var gen = (app.generic || "").toLowerCase();
+            var kw = (app.keywords || "").toLowerCase();
+            var exec = (app.exec || "").toLowerCase();
+            var cat = (app.cat || "").toLowerCase();
+            var total = 0;
+            for (var t = 0; t < tokens.length; t++) {
+                var tok = tokens[t];
+                var best = 0;
+                if (name === tok) { best = 120; }
+                else if (name.indexOf(tok) === 0) { best = 100; }
+                else if ((" " + name).indexOf(" " + tok) >= 0) { best = 85; }
+                else if (name.indexOf(tok) >= 0) { best = 70; }
+                if (desc.indexOf(tok) === 0) { best = Math.max(best, 60); }
+                else if (desc.indexOf(tok) >= 0) { best = Math.max(best, 45); }
+                if (gen.indexOf(tok) === 0) { best = Math.max(best, 55); }
+                else if (gen.indexOf(tok) >= 0) { best = Math.max(best, 40); }
+                if (kw.indexOf(tok) >= 0) { best = Math.max(best, 30); }
+                if (exec.indexOf(tok) >= 0) { best = Math.max(best, 25); }
+                if (cat.indexOf(tok) >= 0) { best = Math.max(best, 10); }
+                if (best === 0) { return -1; }   // token not found anywhere
+                total += best;
+            }
+            return total;
+        }
+
         var vis = [];
+        var scored = [];
         for (var k = 0; k < m.count; k++) {
             var app = m.get(k);
             if (toks.length > 0) {
-                // match every word against name, description, generic name,
-                // keywords, command and category — e.g. "browser" finds
-                // Firefox via its GenericName, "ide" finds editors via Keywords
-                var hay = (app.name + " " + (app.description || "") + " "
-                        + (app.generic || "") + " "
-                        + (app.keywords || "") + " " + app.exec + " "
-                        + app.cat).toLowerCase();
-                var hit = true;
-                for (var t = 0; t < toks.length; t++) {
-                    if (hay.indexOf(toks[t]) < 0) { hit = false; break; }
-                }
-                if (!hit) { continue; }
+                var s = matchScore(app, toks);
+                if (s < 0) { continue; }
+                scored.push({ app: app, s: s });
             } else {
                 if (filter === "pinned" && !app.pinned) { continue; }
                 if (filter !== "all" && filter !== "pinned" && app.cat !== filter) { continue; }
+                vis.push(app);
             }
-            vis.push(app);
+        }
+        if (toks.length > 0) {
+            // closest match first; alphabetical order as the tiebreaker
+            scored.sort(function(a, b) {
+                return b.s - a.s || a.app.name.localeCompare(b.app.name);
+            });
+            for (var v = 0; v < scored.length; v++) { vis.push(scored[v].app); }
         }
         // the Pinned tab follows the user's pin order (drag to reorder there)
         if (q === "" && filter === "pinned") {
@@ -589,7 +620,8 @@ Item {
 
         // ----- sections -----
         // Overview (pinned) → an icon-only grid on top plus a "Recently Used"
-        // list below; search & "all" → grouped by category.
+        // list below; search → ONE relevance-ranked list (KRunner's own
+        // results follow as a separate section); "all" → grouped by category.
         var secs = [];
         if (q === "" && filter === "pinned") {
             secs = [{ name: "Pinned", icon: "starred", apps: vis, compact: true }];
@@ -609,6 +641,10 @@ Item {
                     apps: recentApps, type: "list"
                 });
             }
+        } else if (q !== "") {
+            if (vis.length > 0) {
+                secs.push({ name: "Matching Apps", icon: "edit-find", apps: vis });
+            }
         } else {
             var map = {};
             for (var s = 0; s < vis.length; s++) {
@@ -627,7 +663,7 @@ Item {
         // Kickoff-style: KRunner matches (settings modules like "Fonts",
         // "Mouse", …) listed under the local app matches while searching
         if (q !== "" && DashState.runnerMatches.length > 0) {
-            secs.push({ name: "Search Results", icon: "edit-find",
+            secs.push({ name: "More Results", icon: "edit-find",
                         apps: DashState.runnerMatches, type: "list" });
         }
         sections = secs;
@@ -1073,6 +1109,42 @@ Item {
                 // so the WheelHandler below scrolls contentY by hand.
                 interactive: false
 
+                // ── smooth scrolling ────────────────────────────────────
+                // Mouse-wheel notches accumulate into `scrollTarget` and are
+                // ANIMATED toward it (OutCubic, 260 ms) — repeated notches
+                // chain seamlessly instead of jumping in 72 px steps, which
+                // is what made the grid feel jerky next to native Plasma
+                // lists. Touchpad pixelDelta stays direct (precise 1:1
+                // glide, no artificial lag). Programmatic moves (keyboard
+                // selection, resetView) sync the target automatically.
+                property real scrollTarget: scroller.contentY
+                onScrollTargetChanged: clampTarget()
+                onContentHeightChanged: clampTarget()
+
+                function clampTarget() {
+                    var maxY = Math.max(0, scroller.contentHeight - scroller.height);
+                    scrollTarget = Math.max(0, Math.min(maxY, scrollTarget));
+                }
+                function scrollTo(y) {
+                    scrollTarget = Math.max(0, Math.min(
+                        Math.max(0, scroller.contentHeight - scroller.height), y));
+                    wheelAnim.to = scrollTarget;
+                    wheelAnim.restart();
+                }
+                function syncTarget() {
+                    if (!wheelAnim.running) { scrollTarget = scroller.contentY; }
+                }
+
+                NumberAnimation {
+                    id: wheelAnim
+                    target: scroller
+                    property: "contentY"
+                    duration: 260
+                    easing.type: Easing.OutCubic
+                    onStopped: scroller.syncTarget()
+                }
+                onContentYChanged: scroller.syncTarget()
+
                 QQC2.ScrollBar.vertical: PC3.ScrollBar { }
 
                 // Scroll the app grid with a mouse wheel or a two-finger
@@ -1085,12 +1157,14 @@ Item {
                 WheelHandler {
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     onWheel: (event) => {
-                        // 72px/notch = Qt's own default (wheelScrollLines 3 × 24)
-                        var dy = (event.pixelDelta && event.pixelDelta.y !== 0)
-                               ? event.pixelDelta.y
-                               : (event.angleDelta.y / 120) * 72;
-                        var maxY = Math.max(0, scroller.contentHeight - scroller.height);
-                        scroller.contentY = Math.max(0, Math.min(maxY, scroller.contentY - dy));
+                        if (event.pixelDelta && event.pixelDelta.y !== 0) {
+                            // touchpad / hi-res wheel: direct, precise
+                            var maxY = Math.max(0, scroller.contentHeight - scroller.height);
+                            scroller.contentY = Math.max(0, Math.min(maxY, scroller.contentY - event.pixelDelta.y));
+                        } else {
+                            // clicky wheel: 120 px/notch, animated
+                            scroller.scrollTo(scroller.scrollTarget - (event.angleDelta.y / 120) * 120);
+                        }
                         event.accepted = true;
                     }
                 }
