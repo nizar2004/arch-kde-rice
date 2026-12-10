@@ -176,6 +176,10 @@ plugin=org.kde.plasma.printmanager
 immutability=1
 plugin=org.kde.kupapplet
 
+[Containments][2][Applets][7][Applets][60]
+immutability=1
+plugin=com.nizar.shutdown-timer
+
 [Containments][2][Applets][7][Applets][8]
 immutability=1
 plugin=org.kde.plasma.vault
@@ -194,10 +198,10 @@ DialogWidth=810
 
 [Containments][2][Applets][7][General]
 disabledStatusNotifiers=Free Download Manager,xdg-desktop-portal-kde,gpu-screen-recorder-ui
-extraItems=org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.cameraindicator,org.kde.plasma.battery,org.kde.plasma.manage-inputmethod,org.kde.plasma.devicenotifier,org.kde.plasma.brightness,org.kde.plasma.clipboard,org.kde.plasma.notifications,org.kde.kscreen,org.kde.plasma.vault,org.kde.plasma.weather,org.kde.plasma.printmanager,org.kde.kupapplet,org.kde.plasma.bluetooth,org.kde.plasma.keyboardindicator,org.kde.kdeconnect
-hiddenItems=org.kde.kdeconnect,org.kde.plasma.clipboard,Cachy-Update,5WC8P5rqmt,JX629GHynV,speedifyui,ZapZap,Easy Effects,D2CV3mNxd-,org.kde.plasma.notifications,L7SbV9Lr1Z,ROG Control Center,shelly.shellyorg.Notifications,cVAb1iRKAf
+extraItems=org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.cameraindicator,org.kde.plasma.battery,org.kde.plasma.manage-inputmethod,org.kde.plasma.devicenotifier,org.kde.plasma.brightness,org.kde.plasma.clipboard,org.kde.plasma.notifications,org.kde.kscreen,org.kde.plasma.vault,org.kde.plasma.weather,org.kde.plasma.printmanager,org.kde.kupapplet,org.kde.plasma.bluetooth,org.kde.plasma.keyboardindicator,org.kde.kdeconnect,com.nizar.shutdown-timer
+hiddenItems=org.kde.kdeconnect,org.kde.plasma.clipboard,Cachy-Update,5WC8P5rqmt,JX629GHynV,speedifyui,ZapZap,Easy Effects,D2CV3mNxd-,org.kde.plasma.notifications,L7SbV9Lr1Z,ROG Control Center,shelly.shellyorg.Notifications,cVAb1iRKAf,com.nizar.shutdown-timer
 iconSpacing=1
-knownItems=org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.clipboard,org.kde.plasma.mediacontroller,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.cameraindicator,org.kde.plasma.battery,org.kde.plasma.manage-inputmethod,org.kde.plasma.devicenotifier,org.kde.plasma.brightness,org.kde.plasma.notifications,org.kde.kscreen,org.kde.plasma.vault,org.kde.plasma.weather,org.kde.plasma.printmanager,org.kde.kupapplet,org.kde.plasma.bluetooth,org.kde.plasma.keyboardindicator,org.kde.kdeconnect
+knownItems=org.kde.plasma.dwellclicker,org.kde.plasma.keyboardlayout,org.kde.plasma.clipboard,org.kde.plasma.mediacontroller,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.cameraindicator,org.kde.plasma.battery,org.kde.plasma.manage-inputmethod,org.kde.plasma.devicenotifier,org.kde.plasma.brightness,org.kde.plasma.notifications,org.kde.kscreen,org.kde.plasma.vault,org.kde.plasma.weather,org.kde.plasma.printmanager,org.kde.kupapplet,org.kde.plasma.bluetooth,org.kde.plasma.keyboardindicator,org.kde.kdeconnect,com.nizar.shutdown-timer
 
 [Containments][2][General]
 AppletOrder=28;58;59;33;41;40;42;6;7;23
@@ -260,6 +264,7 @@ wallpaperplugin=org.kde.slideshow
 [Containments][54][Wallpaper][org.kde.slideshow][General]
 SlideInterval=1800
 SlidePaths=/home/nizar/Pictures/Wallpaper/
+UncheckedSlides=/home/nizar/Pictures/Wallpaper/2.jpg
 
 [ScreenMapping]
 itemsOnDisabledScreens=

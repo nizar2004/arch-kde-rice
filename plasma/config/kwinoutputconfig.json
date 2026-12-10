@@ -78,6 +78,7 @@
                 "hdrIccProfilePath": "",
                 "highDynamicRange": false,
                 "iccProfilePath": "",
+                "maxBitsPerColor": 0,
                 "mode": {
                     "cvt": {
                         "clock": 148500,
@@ -130,7 +131,7 @@
                 "lidClosed": false,
                 "outputs": [
                     {
-                        "enabled": false,
+                        "enabled": true,
                         "outputIndex": 0,
                         "position": {
                             "x": 0,
@@ -140,7 +141,7 @@
                         "replicationSource": ""
                     },
                     {
-                        "enabled": true,
+                        "enabled": false,
                         "outputIndex": 1,
                         "position": {
                             "x": 1707,
@@ -162,6 +163,31 @@
                             "y": 0
                         },
                         "priority": 1,
+                        "replicationSource": ""
+                    }
+                ]
+            },
+            {
+                "lidClosed": true,
+                "outputs": [
+                    {
+                        "enabled": true,
+                        "outputIndex": 1,
+                        "position": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "priority": 1,
+                        "replicationSource": ""
+                    },
+                    {
+                        "enabled": false,
+                        "outputIndex": 0,
+                        "position": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "priority": 2,
                         "replicationSource": ""
                     }
                 ]
