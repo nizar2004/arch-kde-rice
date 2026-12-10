@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=PlasmaApplet3
+Name=Shutdown Timer
+Name[en_US]=Shutdown Timer
+Comment=A countdown timer widget that shuts down the computer after specified time
+Keywords=timer;shutdown;countdown;system tray
+X-KDE-ServiceTypes=Plasma/Applet
+X-KDE-PluginInfo-Author=Nizar
+X-KDE-PluginInfo-Email=nizar@localhost
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-Name=com.nizar.shutdown-timer
+X-KDE-PluginInfo-Category=General
+X-KDE-PluginInfo-Depends=
+X-KDE-PluginInfo-License=GPL-3.0
+X-KDE-PluginInfo-EnabledByDefault=false
+X-Plasma-MainScript=ui/main.qml

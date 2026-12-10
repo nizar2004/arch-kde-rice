@@ -38,7 +38,7 @@ Other flags: `--dir <path>` (where to clone, default `~/dotfiles`), `--repo <url
 | Area | Details |
 | --- | --- |
 | 🖥️ **Panels** | Two **vertical** panels — the main taskbar/launcher panel plus a quick-launch icon panel — captured from `plasma-org.kde.plasma.desktop-appletsrc`. |
-| 🕰️ **Custom widgets** | `com.cyberbessa.verticalclock` (vertical clock) and `com.nizar.dashboard` (custom start menu). |
+| 🕰️ **Custom widgets** | `com.cyberbessa.verticalclock` (vertical clock), `com.nizar.dashboard` (custom start menu) and `com.nizar.shutdown-timer` (system-tray shutdown countdown, follows the system accent color). |
 | 📏 **Small taskbar icons** | Taskbar icons are forced to **29 px** with the `SmallTaskIcons` Plasma theme (a `widgets/tasks.svgz` margin-hint override) — the panel thickness is never touched. |
 | 🐟 **Shell** | **fish** as the real login shell (`usermod -s /usr/bin/fish` + registered in `/etc/shells`), so **every** terminal — Konsole, Alacritty, TTYs, VS Code — starts fish. **oh-my-posh** prompt (`nizar-simple.omp.json`) + custom functions. |
 | 🖥️ **Terminal** | **Ghostty** config (Tokyo Night-ish palette, Meslo Nerd Font) **and** a **Konsole** profile with `Command=/usr/bin/fish`. |
@@ -65,7 +65,7 @@ Other flags: `--dir <path>` (where to clone, default `~/dotfiles`), `--repo <url
 ├── plasma/
 │   ├── config/           # appletsrc, plasmashellrc, plasmarc, kwinrc, kdeglobals, powerdevilrc, kscreenlockerrc, …
 │   ├── data/
-│   │   ├── plasmoids/    # com.cyberbessa.verticalclock, com.nizar.dashboard
+│   │   ├── plasmoids/    # com.cyberbessa.verticalclock, com.nizar.dashboard, com.nizar.shutdown-timer
 │   │   └── plasma_icons/ # panel launcher icons
 │   └── desktoptheme/     # SmallTaskIcons (29 px taskbar icons)
 ├── systemd/user/         # pairing watcher: auto-add commands to new phones

@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "nizar@localhost",
+                "Name": "Nizar"
+            }
+        ],
+        "Description": "Shutdown timer widget with matching custom start menu UI/UX design. Sets a countdown timer and shuts down the PC after the specified time.",
+        "Icon": "system-shutdown",
+        "Id": "com.nizar.shutdown-timer",
+        "License": "GPL-3.0",
+        "Name": "Shutdown Timer",
+        "Version": "1.0",
+        "Website": null,
+        "EnabledByDefault": true
+    },
+    "X-Plasma-NotificationAreaCategory": "SystemServices",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

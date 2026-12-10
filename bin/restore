@@ -302,7 +302,30 @@ else
     plasmashell_stop && ok "plasmashell stopped"
 fi
 
-step "custom widgets (vertical clock, custom start menu)"
+# ── Shutdown Timer widget (com.nizar.shutdown-timer) ──────────────────────────
+# The custom system-tray shutdown countdown. Its metadata.json carries
+# X-Plasma-NotificationAreaCategory + EnabledByDefault, so the system tray
+# registers and enables it automatically on the next plasmashell start,
+# right beside the wifi / brightness icons. Its main color follows the
+# system accent (Kirigami.Theme.highlightColor).
+install_shutdown_timer_widget() {
+    local src="$DOTFILES/plasma/data/plasmoids/com.nizar.shutdown-timer"
+    local dst="$HOME/.local/share/plasma/plasmoids/com.nizar.shutdown-timer"
+
+    if [ ! -d "$src" ]; then
+        warn "shutdown timer widget missing from the repo — skipped"
+        return 0
+    fi
+
+    if [ "$DRY" -eq 0 ]; then
+        mkdir -p "$(dirname "$dst")"
+        rm -rf "$dst"
+        cp -a "$src" "$dst"
+    fi
+    ok "widget: com.nizar.shutdown-timer (system tray · follows system accent)"
+}
+
+step "custom widgets (vertical clock, custom start menu, shutdown timer)"
 for p in "$DOTFILES"/plasma/data/plasmoids/*/; do
     [ -d "$p" ] || continue
     name="$(basename "$p")"
@@ -313,6 +336,8 @@ for p in "$DOTFILES"/plasma/data/plasmoids/*/; do
     fi
     ok "widget: $name"
 done
+
+install_shutdown_timer_widget
 
 step "panel launcher icons"
 if [ "$DRY" -eq 0 ]; then mkdir -p "$HOME/.local/share/plasma_icons"; fi
